@@ -17,10 +17,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/**
- * State UI untuk layar daftar Genre (User Story 1).
- * Semua kondisi layar (loading, sukses, kosong, error) disimpan dalam 1 data class.
- */
 data class GenreUiState(
     val isLoading: Boolean = false,
     val genres: List<Genre> = emptyList(),
@@ -28,10 +24,6 @@ data class GenreUiState(
     val isApiKeyError: Boolean = false
 )
 
-/**
- * ViewModel bertugas mengambil data dari Repository dan menyimpannya dalam StateFlow
- * agar aman terhadap rotasi layar (configuration change).
- */
 class GenreViewModel(
     private val repository: MovieRepository = DefaultMovieRepository()
 ) : ViewModel() {
@@ -63,7 +55,6 @@ class GenreViewModel(
                     )
                 }
             } catch (e: CancellationException) {
-                // Wajib diteruskan agar coroutine cancellation berjalan normal
                 throw e
             } catch (e: Exception) {
                 _uiState.update {

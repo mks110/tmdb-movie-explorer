@@ -11,10 +11,6 @@ import com.example.the_movie_db.data.remote.TmdbApiService
 import retrofit2.HttpException
 import java.io.IOException
 
-/**
- * Repository bertugas sebagai jembatan antara sumber data (API/Network) dan ViewModel.
- * Menggunakan `interface` membuat ViewModel mudah diuji (unit test) dengan data palsu (Fake).
- */
 interface MovieRepository {
     suspend fun getGenres(): List<Genre>
     suspend fun discoverMovies(genreId: Int, page: Int): MovieListResponse
@@ -23,9 +19,6 @@ interface MovieRepository {
     suspend fun getMovieReviews(movieId: Int, page: Int): ReviewListResponse
 }
 
-/**
- * Implementasi utama MovieRepository yang mengambil data langsung dari TMDB API.
- */
 class DefaultMovieRepository(
     private val api: TmdbApiService = RetrofitClient.apiService
 ) : MovieRepository {
@@ -43,13 +36,9 @@ class DefaultMovieRepository(
     }
 
     override suspend fun getYoutubeTrailer(movieId: Int): Video? {
-        val videos = api.getMovieVideos(movieId = movieId).results.orEmpty()
-        // Ambil hanya video dari YouTube yang memiliki key valid
-        val youtubeVideos = videos.filter { video ->
-            video.site.equals("YouTube", ignoreCase = true) && !video.key.isNullOrBlank()
-        }
+        val youtubeVideos = api.getMovieVideos(movieId = movieId).results.orEmpty()
+            .filter { it.site.equals("YouTube", ignoreCase = true) && !it.key.isNullOrBlank() }
 
-        // Prioritaskan Official Trailer -> Trailer biasa -> Teaser -> video YouTube apa saja
         return youtubeVideos.firstOrNull {
             it.type.equals("Trailer", ignoreCase = true) && it.official == true
         }
@@ -63,33 +52,21 @@ class DefaultMovieRepository(
     }
 }
 
-/**
- * Mengecek apakah error disebabkan oleh API Key yang belum diisi atau ditolak server (HTTP 401).
- */
 fun Throwable.isApiKeyError(): Boolean {
     return this is MissingApiKeyException || (this is HttpException && code() == 401)
 }
 
-/**
- * Mengubah exception teknis menjadi pesan yang ramah dibaca pengguna (User Story 7: Negative Cases).
- */
 fun Throwable.toReadableErrorMessage(): String {
     return when (this) {
-        is MissingApiKeyException -> {
-            message ?: "TMDB API Key belum diisi."
-        }
+        is MissingApiKeyException -> message ?: "TMDB API key is missing."
         is HttpException -> when (code()) {
-            401 -> "API Key atau Token TMDB tidak valid (401 Unauthorized). Silakan periksa kembali key Anda."
-            404 -> "Data film tidak ditemukan di server TMDB (404)."
-            429 -> "Terlalu banyak permintaan ke server TMDB (429). Coba lagi beberapa saat."
-            in 500..599 -> "Server TMDB sedang mengalami gangguan (${code()}). Silakan coba lagi nanti."
-            else -> "Gagal memuat data dari server (Kode HTTP ${code()})."
+            401 -> "Invalid TMDB API key or token (401)."
+            404 -> "Content not found (404)."
+            429 -> "Too many requests. Please try again later."
+            in 500..599 -> "Server error (${code()}). Please try again."
+            else -> "Request failed (HTTP ${code()})."
         }
-        is IOException -> {
-            "Tidak ada koneksi internet atau koneksi terputus. Periksa jaringan Anda lalu coba lagi."
-        }
-        else -> {
-            localizedMessage ?: "Terjadi kesalahan yang tidak terduga."
-        }
+        is IOException -> "No internet connection. Please check your network and try again."
+        else -> localizedMessage ?: "Something went wrong."
     }
 }

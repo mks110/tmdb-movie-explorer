@@ -1,7 +1,6 @@
 package com.example.the_movie_db.ui.components
 
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +39,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
 import com.example.the_movie_db.data.model.Video
@@ -48,10 +48,6 @@ import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
 
-/**
- * Menampilkan trailer YouTube di dalam layar (User Story 5)
- * beserta fallback rapi jika trailer tidak tersedia atau diblokir oleh pemilik video (User Story 7).
- */
 @Composable
 fun YoutubeTrailerSection(
     trailer: Video?,
@@ -67,7 +63,7 @@ fun YoutubeTrailerSection(
             )
         ) {
             Text(
-                text = "Trailer YouTube tidak tersedia untuk film ini.",
+                text = "No trailer available.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(16.dp)
@@ -77,10 +73,10 @@ fun YoutubeTrailerSection(
     }
 
     val context = LocalContext.current
-    val openYoutubeApp: () -> Unit = {
+    val openYoutube: () -> Unit = {
         val intent = Intent(
             Intent.ACTION_VIEW,
-            Uri.parse("https://www.youtube.com/watch?v=$videoKey")
+            "https://www.youtube.com/watch?v=$videoKey".toUri()
         )
         runCatching { context.startActivity(intent) }
     }
@@ -90,22 +86,21 @@ fun YoutubeTrailerSection(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         key(videoKey) {
-            var hasEmbedError by remember(videoKey) { mutableStateOf(false) }
+            var embedFailed by remember(videoKey) { mutableStateOf(false) }
 
-            if (hasEmbedError) {
-                // Fallback jika studio melarang embed video di aplikasi pihak ketiga
+            if (embedFailed) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(16f / 9f)
                         .clip(RoundedCornerShape(12.dp))
                         .background(Color.Black)
-                        .clickable { openYoutubeApp() },
+                        .clickable { openYoutube() },
                     contentAlignment = Alignment.Center
                 ) {
                     AsyncImage(
                         model = "https://img.youtube.com/vi/$videoKey/hqdefault.jpg",
-                        contentDescription = trailer.name ?: "Thumbnail Trailer",
+                        contentDescription = trailer.name ?: "Trailer thumbnail",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -117,7 +112,7 @@ fun YoutubeTrailerSection(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Filled.PlayArrow,
-                                contentDescription = "Putar di YouTube",
+                                contentDescription = "Watch on YouTube",
                                 tint = Color.White,
                                 modifier = Modifier.size(36.dp)
                             )
@@ -137,13 +132,12 @@ fun YoutubeTrailerSection(
                                 youTubePlayer: YouTubePlayer,
                                 error: PlayerConstants.PlayerError
                             ) {
-                                hasEmbedError = true
+                                embedFailed = true
                             }
                         })
                     }
                 }
 
-                // Wajib menghubungkan player dengan Lifecycle agar video otomatis pause saat layar ditutup
                 DisposableEffect(lifecycleOwner, playerView) {
                     lifecycleOwner.lifecycle.addObserver(playerView)
                     onDispose {
@@ -171,7 +165,7 @@ fun YoutubeTrailerSection(
         }
 
         OutlinedButton(
-            onClick = openYoutubeApp,
+            onClick = openYoutube,
             modifier = Modifier.fillMaxWidth()
         ) {
             Icon(
@@ -180,7 +174,7 @@ fun YoutubeTrailerSection(
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
-            Text(text = "Buka di Aplikasi YouTube")
+            Text(text = "Watch on YouTube")
         }
     }
 }

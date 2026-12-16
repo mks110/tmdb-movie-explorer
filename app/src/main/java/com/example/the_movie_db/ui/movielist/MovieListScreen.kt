@@ -52,9 +52,6 @@ import com.example.the_movie_db.ui.components.ErrorStateView
 import com.example.the_movie_db.ui.components.LoadingStateView
 import com.example.the_movie_db.ui.components.PaginationFooter
 
-/**
- * Layar 2: Menampilkan daftar film berdasarkan genre + Endless Scrolling (User Story 2, 6, 7).
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MovieListScreen(
@@ -70,7 +67,6 @@ fun MovieListScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
 
-    // Deteksi apakah user sudah mendekati 3 item terakhir untuk memuat halaman berikutnya
     val shouldLoadMore by remember {
         derivedStateOf {
             val totalItems = listState.layoutInfo.totalItemsCount
@@ -105,7 +101,7 @@ fun MovieListScreen(
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Kembali"
+                            contentDescription = "Back"
                         )
                     }
                 },
@@ -123,7 +119,7 @@ fun MovieListScreen(
         when {
             uiState.isLoading -> {
                 LoadingStateView(
-                    message = "Memuat film genre $genreName...",
+                    message = "Loading movies...",
                     modifier = contentModifier
                 )
             }
@@ -137,7 +133,7 @@ fun MovieListScreen(
             }
             uiState.movies.isEmpty() -> {
                 EmptyStateView(
-                    message = "Tidak ada film yang ditemukan untuk genre $genreName.",
+                    message = "No movies found for $genreName.",
                     onRetry = { viewModel.loadInitialMovies() },
                     modifier = contentModifier
                 )
@@ -151,7 +147,7 @@ fun MovieListScreen(
                 ) {
                     items(
                         items = uiState.movies,
-                        key = { movie -> movie.id }
+                        key = { it.id }
                     ) { movie ->
                         MovieListItemCard(
                             movie = movie,

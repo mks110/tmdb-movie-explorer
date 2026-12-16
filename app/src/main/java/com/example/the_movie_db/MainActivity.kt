@@ -16,13 +16,6 @@ import com.example.the_movie_db.ui.genre.GenreScreen
 import com.example.the_movie_db.ui.movielist.MovieListScreen
 import com.example.the_movie_db.ui.theme.ThemoviedbTheme
 
-/**
- * Titik masuk utama aplikasi Android.
- * Menggunakan Jetpack Compose + Navigation Compose untuk berpindah antar 3 layar:
- * 1. GenreScreen -> Daftar genre film resmi
- * 2. MovieListScreen -> Daftar film berdasarkan genre (+ endless scroll)
- * 3. MovieDetailScreen -> Detail film, trailer YouTube, dan review (+ endless scroll)
- */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

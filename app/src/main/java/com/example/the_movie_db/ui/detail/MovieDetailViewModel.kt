@@ -21,9 +21,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/**
- * State UI untuk layar Detail Film (User Story 3, 4, 5, 6, 7).
- */
 data class MovieDetailUiState(
     val isLoading: Boolean = false,
     val movie: MovieDetail? = null,
@@ -41,10 +38,6 @@ data class MovieDetailUiState(
         get() = reviewPage < reviewTotalPages
 }
 
-/**
- * ViewModel pengelola informasi utama film, trailer YouTube,
- * dan daftar review pengguna dengan endless scrolling.
- */
 class MovieDetailViewModel(
     private val movieId: Int,
     private val repository: MovieRepository = DefaultMovieRepository()
@@ -68,7 +61,6 @@ class MovieDetailViewModel(
                 )
             }
             try {
-                // `coroutineScope` + `async` menjalankan 3 request API secara paralel agar lebih cepat!
                 coroutineScope {
                     val detailDeferred = async { repository.getMovieDetail(movieId) }
                     val trailerDeferred = async {
@@ -159,10 +151,6 @@ class MovieDetailViewModel(
         }
     }
 
-    /**
-     * Helper kecil agar error di request sekunder (seperti trailer/review) bisa ditangani
-     * tanpa membatalkan request detail film utama, tetap menghormati CancellationException.
-     */
     private suspend fun <T> safeSuspend(block: suspend () -> T): Result<T> {
         return try {
             Result.success(block())

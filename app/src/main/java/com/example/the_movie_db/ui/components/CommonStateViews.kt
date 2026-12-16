@@ -34,16 +34,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.the_movie_db.data.remote.TmdbConfig
 
-/**
- * Komponen reusable (bisa dipakai ulang di banyak layar) untuk menangani berbagai kondisi UI:
- * - Loading
- * - Empty State (data kosong)
- * - Error State (termasuk input cepat API Key TMDB jika belum diset)
- * - Pagination Footer (loading / retry di bagian bawah list)
- */
 @Composable
 fun LoadingStateView(
-    message: String = "Memuat data...",
+    message: String = "Loading...",
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -96,7 +89,7 @@ fun EmptyStateView(
             )
             if (onRetry != null) {
                 OutlinedButton(onClick = onRetry) {
-                    Text(text = "Muat Ulang")
+                    Text(text = "Reload")
                 }
             }
         }
@@ -130,7 +123,7 @@ fun ErrorStateView(
                 tint = MaterialTheme.colorScheme.error
             )
             Text(
-                text = "Oops, terjadi kendala",
+                text = "Something went wrong",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -141,7 +134,6 @@ fun ErrorStateView(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            // Jika error terjadi karena API Key belum diisi atau 401, sediakan input cepat di UI
             if (showApiKeyInput) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -153,16 +145,10 @@ fun ErrorStateView(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = "Masukkan TMDB API Key (v3) atau Read Access Token (v4)",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold
-                        )
                         OutlinedTextField(
                             value = apiKeyInput,
                             onValueChange = { apiKeyInput = it },
-                            label = { Text("API Key / Token") },
-                            placeholder = { Text("Tempel key dari themoviedb.org...") },
+                            label = { Text("TMDB API Key / Token") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -174,13 +160,8 @@ fun ErrorStateView(
                             enabled = apiKeyInput.isNotBlank(),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Simpan API Key & Muat Data")
+                            Text("Save & Retry")
                         }
-                        Text(
-                            text = "Tips: Anda juga bisa menyimpannya secara permanen di file local.properties dengan baris TMDB_API_KEY=...",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                 }
             } else {
@@ -192,7 +173,7 @@ fun ErrorStateView(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.size(8.dp))
-                    Text(text = "Coba Lagi")
+                    Text(text = "Retry")
                 }
             }
         }
@@ -232,7 +213,7 @@ fun PaginationFooter(
                     textAlign = TextAlign.Center
                 )
                 OutlinedButton(onClick = onRetry) {
-                    Text(text = "Coba Lagi")
+                    Text(text = "Retry")
                 }
             }
         }

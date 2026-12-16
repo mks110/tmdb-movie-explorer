@@ -3,24 +3,11 @@ package com.example.the_movie_db.data.model
 import com.google.gson.annotations.SerializedName
 import java.util.Locale
 
-// ============================================================================
-// MODEL DATA (DTO - Data Transfer Object)
-// `data class` di Kotlin otomatis membuat equals(), hashCode(), toString(), dan copy().
-// Properti opsional dibuat nullable (pakai tanda `?`) supaya aplikasi tetap aman
-// jika JSON dari server TMDB mengirim nilai null.
-// ============================================================================
-
-/**
- * Pembungkus response endpoint: GET /genre/movie/list
- */
 data class GenreListResponse(
     @SerializedName("genres")
     val genres: List<Genre>? = null
 )
 
-/**
- * Representasi 1 genre film resmi dari TMDB (misalnya: Action, Comedy, Drama).
- */
 data class Genre(
     @SerializedName("id")
     val id: Int,
@@ -28,9 +15,6 @@ data class Genre(
     val name: String
 )
 
-/**
- * Pembungkus response pagination endpoint: GET /discover/movie
- */
 data class MovieListResponse(
     @SerializedName("page")
     val page: Int? = null,
@@ -42,9 +26,6 @@ data class MovieListResponse(
     val totalResults: Int? = null
 )
 
-/**
- * Data ringkas film yang tampil di daftar film per genre.
- */
 data class Movie(
     @SerializedName("id")
     val id: Int,
@@ -61,12 +42,11 @@ data class Movie(
     @SerializedName("vote_average")
     val voteAverage: Double? = null
 ) {
-    // Computed properties (properti hitung) untuk mempermudah tampilan di UI
     val displayTitle: String
-        get() = title?.takeIf { it.isNotBlank() } ?: "Judul tidak tersedia"
+        get() = title?.takeIf { it.isNotBlank() } ?: "Untitled"
 
     val displayOverview: String
-        get() = overview?.takeIf { it.isNotBlank() } ?: "Sinopsis belum tersedia."
+        get() = overview?.takeIf { it.isNotBlank() } ?: "No overview available."
 
     val displayReleaseDate: String
         get() = releaseDate?.takeIf { it.isNotBlank() } ?: "-"
@@ -81,9 +61,6 @@ data class Movie(
         get() = backdropPath?.takeIf { it.isNotBlank() }?.let { "https://image.tmdb.org/t/p/w780$it" }
 }
 
-/**
- * Data lengkap informasi utama film dari endpoint: GET /movie/{movie_id}
- */
 data class MovieDetail(
     @SerializedName("id")
     val id: Int,
@@ -111,16 +88,16 @@ data class MovieDetail(
     val genres: List<Genre>? = null
 ) {
     val displayTitle: String
-        get() = title?.takeIf { it.isNotBlank() } ?: "Judul tidak tersedia"
+        get() = title?.takeIf { it.isNotBlank() } ?: "Untitled"
 
     val displayOverview: String
-        get() = overview?.takeIf { it.isNotBlank() } ?: "Sinopsis belum tersedia."
+        get() = overview?.takeIf { it.isNotBlank() } ?: "No overview available."
 
     val displayReleaseDate: String
         get() = releaseDate?.takeIf { it.isNotBlank() } ?: "-"
 
     val displayRuntime: String
-        get() = if (runtime != null && runtime > 0) "$runtime menit" else "-"
+        get() = if (runtime != null && runtime > 0) "$runtime min" else "-"
 
     val formattedRating: String
         get() = String.format(Locale.US, "%.1f", voteAverage ?: 0.0)
@@ -132,9 +109,6 @@ data class MovieDetail(
         get() = backdropPath?.takeIf { it.isNotBlank() }?.let { "https://image.tmdb.org/t/p/w780$it" }
 }
 
-/**
- * Pembungkus response video trailer dari endpoint: GET /movie/{movie_id}/videos
- */
 data class VideoListResponse(
     @SerializedName("id")
     val id: Int? = null,
@@ -142,9 +116,6 @@ data class VideoListResponse(
     val results: List<Video>? = null
 )
 
-/**
- * Informasi 1 video (biasanya berasal dari YouTube) milik sebuah film.
- */
 data class Video(
     @SerializedName("id")
     val id: String? = null,
@@ -160,9 +131,6 @@ data class Video(
     val official: Boolean? = null
 )
 
-/**
- * Pembungkus response pagination review pengguna: GET /movie/{movie_id}/reviews
- */
 data class ReviewListResponse(
     @SerializedName("id")
     val id: Int? = null,
@@ -176,9 +144,6 @@ data class ReviewListResponse(
     val totalResults: Int? = null
 )
 
-/**
- * Informasi 1 review pengguna untuk suatu film.
- */
 data class Review(
     @SerializedName("id")
     val id: String,
@@ -194,7 +159,7 @@ data class Review(
     val displayAuthor: String
         get() = author?.takeIf { it.isNotBlank() }
             ?: authorDetails?.username?.takeIf { it.isNotBlank() }
-            ?: "Pengguna Anonim"
+            ?: "Anonymous"
 
     val displayContent: String
         get() = content?.takeIf { it.isNotBlank() } ?: "-"
@@ -206,9 +171,6 @@ data class Review(
         get() = authorDetails?.rating?.let { String.format(Locale.US, "%.1f/10", it) }
 }
 
-/**
- * Detail profil penulis review (opsional dari TMDB).
- */
 data class AuthorDetails(
     @SerializedName("name")
     val name: String? = null,

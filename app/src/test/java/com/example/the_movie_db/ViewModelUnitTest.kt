@@ -30,10 +30,6 @@ import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import java.io.IOException
 
-/**
- * Rule JUnit4 untuk mengganti Main Dispatcher Android dengan TestDispatcher
- * agar `viewModelScope.launch` bisa dijalankan di unit test JVM biasa.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainDispatcherRule : TestWatcher() {
     private val testDispatcher = UnconfinedTestDispatcher()
@@ -47,16 +43,13 @@ class MainDispatcherRule : TestWatcher() {
     }
 }
 
-/**
- * Fake Repository untuk menguji ViewModel secara cepat & deterministik tanpa internet.
- */
 private class FakeMovieRepository : MovieRepository {
     var genresResult: () -> List<Genre> = { emptyList() }
     var discoverResult: (genreId: Int, page: Int) -> MovieListResponse = { _, page ->
         MovieListResponse(page = page, results = emptyList(), totalPages = 1, totalResults = 0)
     }
     var detailResult: (movieId: Int) -> MovieDetail = { movieId ->
-        MovieDetail(id = movieId, title = "Default Movie")
+        MovieDetail(id = movieId, title = "Sample Movie")
     }
     var trailerResult: (movieId: Int) -> Video? = { null }
     var reviewsResult: (movieId: Int, page: Int) -> ReviewListResponse = { _, page ->
@@ -81,9 +74,8 @@ class ViewModelUnitTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    // 1. Positive case: Genre berhasil dimuat
     @Test
-    fun genreViewModel_success_loadsGenres() = runTest {
+    fun loadGenresSuccess() = runTest {
         val fakeRepo = FakeMovieRepository().apply {
             genresResult = {
                 listOf(
@@ -102,14 +94,13 @@ class ViewModelUnitTest {
         assertEquals("Action", state.genres[0].name)
     }
 
-    // 2. Negative case + Retry: API key kosong lalu retry berhasil
     @Test
-    fun genreViewModel_error_showsErrorMessage_andRetryRecovers() = runTest {
+    fun loadGenresErrorAndRetry() = runTest {
         var shouldFail = true
         val fakeRepo = FakeMovieRepository().apply {
             genresResult = {
                 if (shouldFail) {
-                    throw MissingApiKeyException("API Key belum diisi")
+                    throw MissingApiKeyException("API key missing")
                 } else {
                     listOf(Genre(id = 18, name = "Drama"))
                 }
@@ -124,7 +115,6 @@ class ViewModelUnitTest {
         assertNotNull(errorState.errorMessage)
         assertTrue(errorState.genres.isEmpty())
 
-        // Simulasikan user memasukkan key lalu menekan Coba Lagi
         shouldFail = false
         viewModel.loadGenres()
         val recoveredState = viewModel.uiState.value
@@ -136,9 +126,8 @@ class ViewModelUnitTest {
         assertEquals("Drama", recoveredState.genres.first().name)
     }
 
-    // 3. Positive case: Endless scrolling daftar film dari halaman 1 ke halaman 2
     @Test
-    fun movieListViewModel_endlessScrolling_appendsPage2() = runTest {
+    fun discoverMoviesPagination() = runTest {
         val fakeRepo = FakeMovieRepository().apply {
             discoverResult = { _, page ->
                 if (page == 1) {
@@ -162,16 +151,15 @@ class ViewModelUnitTest {
         assertTrue(viewModel.uiState.value.canLoadMore)
 
         viewModel.loadMoreMovies()
-        val stateAfterPage2 = viewModel.uiState.value
+        val state = viewModel.uiState.value
 
-        assertEquals(2, stateAfterPage2.currentPage)
-        assertFalse(stateAfterPage2.canLoadMore)
-        assertEquals(listOf(101, 102), stateAfterPage2.movies.map { it.id })
+        assertEquals(2, state.currentPage)
+        assertFalse(state.canLoadMore)
+        assertEquals(listOf(101, 102), state.movies.map { it.id })
     }
 
-    // 4. Negative case: Gagal muat halaman 2 tidak menghapus data halaman 1
     @Test
-    fun movieListViewModel_page2Error_keepsPage1MoviesAndSetsLoadMoreError() = runTest {
+    fun discoverMoviesPaginationErrorKeepsPreviousItems() = runTest {
         val fakeRepo = FakeMovieRepository().apply {
             discoverResult = { _, page ->
                 if (page == 1) {
@@ -181,7 +169,7 @@ class ViewModelUnitTest {
                         results = listOf(Movie(id = 201, title = "Movie One"))
                     )
                 } else {
-                    throw IOException("Network timeout")
+                    throw IOException("Timeout")
                 }
             }
         }
@@ -196,9 +184,8 @@ class ViewModelUnitTest {
         assertNotNull(state.loadMoreError)
     }
 
-    // 5. Positive case: Detail film, trailer YouTube, dan endless scroll review
     @Test
-    fun movieDetailViewModel_success_loadsPrimaryInfoTrailerAndEndlessReviews() = runTest {
+    fun loadMovieDetailWithTrailerAndReviewsPagination() = runTest {
         val fakeRepo = FakeMovieRepository().apply {
             detailResult = { movieId ->
                 MovieDetail(
@@ -228,8 +215,8 @@ class ViewModelUnitTest {
                         results = listOf(
                             Review(
                                 id = "rev1",
-                                author = "Andi",
-                                content = "Bagus sekali",
+                                author = "Alex",
+                                content = "Great cinematography",
                                 authorDetails = AuthorDetails(rating = 9.0)
                             )
                         )
@@ -242,8 +229,8 @@ class ViewModelUnitTest {
                         results = listOf(
                             Review(
                                 id = "rev2",
-                                author = "Budi",
-                                content = "Sangat recommended"
+                                author = "Jordan",
+                                content = "Worth watching"
                             )
                         )
                     )
@@ -261,19 +248,18 @@ class ViewModelUnitTest {
         assertTrue(initialState.canLoadMoreReviews)
 
         viewModel.loadMoreReviews()
-        val afterMoreReviews = viewModel.uiState.value
+        val updatedState = viewModel.uiState.value
 
-        assertEquals(2, afterMoreReviews.reviews.size)
-        assertFalse(afterMoreReviews.canLoadMoreReviews)
-        assertEquals(listOf("rev1", "rev2"), afterMoreReviews.reviews.map { it.id })
+        assertEquals(2, updatedState.reviews.size)
+        assertFalse(updatedState.canLoadMoreReviews)
+        assertEquals(listOf("rev1", "rev2"), updatedState.reviews.map { it.id })
     }
 
-    // 6. Negative case: Film tidak memiliki trailer dan belum memiliki review
     @Test
-    fun movieDetailViewModel_negative_noTrailerAndEmptyReviewsHandledCleanly() = runTest {
+    fun loadMovieDetailWithoutTrailerOrReviews() = runTest {
         val fakeRepo = FakeMovieRepository().apply {
             detailResult = { movieId ->
-                MovieDetail(id = movieId, title = "Indie Short Film")
+                MovieDetail(id = movieId, title = "Short Film")
             }
             trailerResult = { null }
             reviewsResult = { _, page ->
@@ -291,7 +277,7 @@ class ViewModelUnitTest {
 
         assertFalse(state.isLoading)
         assertNull(state.errorMessage)
-        assertEquals("Indie Short Film", state.movie?.displayTitle)
+        assertEquals("Short Film", state.movie?.displayTitle)
         assertNull(state.trailer)
         assertTrue(state.reviews.isEmpty())
         assertFalse(state.canLoadMoreReviews)

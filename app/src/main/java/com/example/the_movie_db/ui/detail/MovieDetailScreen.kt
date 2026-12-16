@@ -63,10 +63,6 @@ import com.example.the_movie_db.ui.components.LoadingStateView
 import com.example.the_movie_db.ui.components.PaginationFooter
 import com.example.the_movie_db.ui.components.YoutubeTrailerSection
 
-/**
- * Layar 3: Menampilkan informasi utama film, trailer YouTube, dan review pengguna
- * dengan endless scrolling (User Story 3, 4, 5, 6, 7).
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MovieDetailScreen(
@@ -80,7 +76,6 @@ fun MovieDetailScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
 
-    // Deteksi scroll mendekati bagian bawah agar halaman review berikutnya dimuat otomatis
     val shouldLoadMoreReviews by remember {
         derivedStateOf {
             val totalItems = listState.layoutInfo.totalItemsCount
@@ -110,7 +105,7 @@ fun MovieDetailScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = uiState.movie?.displayTitle ?: "Detail Film",
+                        text = uiState.movie?.displayTitle ?: "Movie Detail",
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -120,7 +115,7 @@ fun MovieDetailScreen(
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Kembali"
+                            contentDescription = "Back"
                         )
                     }
                 },
@@ -138,7 +133,7 @@ fun MovieDetailScreen(
         when {
             uiState.isLoading -> {
                 LoadingStateView(
-                    message = "Memuat detail film...",
+                    message = "Loading movie details...",
                     modifier = contentModifier
                 )
             }
@@ -158,12 +153,10 @@ fun MovieDetailScreen(
                     contentPadding = PaddingValues(bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // User Story 3: Informasi utama film
                     item(key = "movie_primary_info") {
                         MoviePrimaryInfoSection(movie = movie)
                     }
 
-                    // User Story 5: Trailer YouTube
                     item(key = "movie_trailer") {
                         Column(
                             modifier = Modifier.padding(horizontal = 16.dp),
@@ -171,7 +164,7 @@ fun MovieDetailScreen(
                         ) {
                             HorizontalDivider()
                             Text(
-                                text = "Official Trailer",
+                                text = "Trailer",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -179,7 +172,6 @@ fun MovieDetailScreen(
                         }
                     }
 
-                    // User Story 4: Header Review Pengguna
                     item(key = "reviews_header") {
                         Column(
                             modifier = Modifier.padding(horizontal = 16.dp),
@@ -187,14 +179,13 @@ fun MovieDetailScreen(
                         ) {
                             HorizontalDivider()
                             Text(
-                                text = "User Reviews (${uiState.totalReviewCount})",
+                                text = "Reviews (${uiState.totalReviewCount})",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                         }
                     }
 
-                    // User Story 7: Negative case jika belum ada review
                     if (
                         uiState.reviews.isEmpty() &&
                         uiState.reviewsError == null &&
@@ -210,7 +201,7 @@ fun MovieDetailScreen(
                                 )
                             ) {
                                 Text(
-                                    text = "Belum ada review pengguna untuk film ini.",
+                                    text = "No reviews yet.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(16.dp)
@@ -219,10 +210,9 @@ fun MovieDetailScreen(
                         }
                     }
 
-                    // Daftar review pengguna
                     items(
                         items = uiState.reviews,
-                        key = { review -> review.id }
+                        key = { it.id }
                     ) { review ->
                         ReviewCard(
                             review = review,
@@ -230,7 +220,6 @@ fun MovieDetailScreen(
                         )
                     }
 
-                    // User Story 6 & 7: Footer endless scroll atau retry jika gagal muat halaman review
                     if (uiState.isLoadingMoreReviews || uiState.reviewsError != null) {
                         item(key = "reviews_pagination_footer") {
                             PaginationFooter(
@@ -336,12 +325,12 @@ private fun MoviePrimaryInfoSection(movie: MovieDetail) {
                     }
 
                     Text(
-                        text = "Rilis: ${movie.displayReleaseDate}",
+                        text = "Release: ${movie.displayReleaseDate}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "Durasi: ${movie.displayRuntime}",
+                        text = "Runtime: ${movie.displayRuntime}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -355,7 +344,6 @@ private fun MoviePrimaryInfoSection(movie: MovieDetail) {
                 }
             }
 
-            // Daftar genre film sebagai chip
             val movieGenres = movie.genres.orEmpty()
             if (movieGenres.isNotEmpty()) {
                 FlowRow(
@@ -373,7 +361,7 @@ private fun MoviePrimaryInfoSection(movie: MovieDetail) {
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "Sinopsis",
+                    text = "Overview",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -465,7 +453,7 @@ private fun ReviewCard(
                     onClick = { expanded = !expanded },
                     contentPadding = PaddingValues(0.dp)
                 ) {
-                    Text(text = if (expanded) "Tutup" else "Selengkapnya")
+                    Text(text = if (expanded) "Show less" else "Read more")
                 }
             }
         }
